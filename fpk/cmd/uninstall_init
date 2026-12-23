@@ -1,0 +1,13 @@
+#!/bin/sh
+# MediaBridge :: 卸载前，先停掉主程序与全部 natmap 子进程
+VAR="${TRIM_PKGVAR}"
+DEST="${TRIM_APPDEST}"
+if [ -x "$DEST/cmd/main" ]; then
+    "$DEST/cmd/main" stop || true
+else
+    [ -f "$VAR/app.pid" ] && kill -TERM "$(cat "$VAR/app.pid" 2>/dev/null)" 2>/dev/null || true
+    if command -v pgrep >/dev/null 2>&1; then
+        for p in $(pgrep -f "$DEST/bin/natmap" 2>/dev/null); do kill -TERM "$p" 2>/dev/null || true; done
+    fi
+fi
+exit 0

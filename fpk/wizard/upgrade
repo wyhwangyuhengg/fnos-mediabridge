@@ -1,0 +1,8 @@
+[
+  {
+    "stepTitle": "更新说明",
+    "items": [
+      { "type": "tips", "helpText": "🔄 升级不会清除配置、触发脚本与日志（均保存在应用数据目录 TRIM_PKGVAR）。\n升级过程会自动备份 config.json，完成后由系统重启应用。" }
+    ]
+  }
+]

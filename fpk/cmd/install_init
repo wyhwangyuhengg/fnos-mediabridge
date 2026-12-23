@@ -1,0 +1,14 @@
+#!/bin/sh
+# MediaBridge :: 安装前检查
+echo "[MediaBridge] 安装前检查"
+for p in "${port:-16601}" "${webdav_port:-16602}"; do
+    if command -v ss >/dev/null 2>&1; then
+        if ss -ltn 2>/dev/null | grep -q ":$p "; then
+            echo "警告: 端口 $p 疑似已被占用，若冲突请在安装后到应用设置中修改"
+        fi
+    fi
+done
+if [ -n "${media_dir:-}" ] && [ ! -d "${media_dir}" ]; then
+    echo "提示: 媒体目录 ${media_dir} 当前不存在，安装后可在管理界面修改"
+fi
+exit 0

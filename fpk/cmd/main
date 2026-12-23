@@ -1,0 +1,76 @@
+#!/bin/sh
+# MediaBridge :: cmd/main (start | stop | status)
+VAR="${TRIM_PKGVAR}"
+DEST="${TRIM_APPDEST}"
+BIN="$DEST/bin/mediabridge"
+NATMAP="$DEST/bin/natmap"
+
+log() { echo "[MediaBridge] $*"; }
+
+status() {
+    [ -f "$VAR/app.pid" ] || return 1
+    PID=$(cat "$VAR/app.pid" 2>/dev/null)
+    [ -n "$PID" ] || return 1
+    kill -0 "$PID" 2>/dev/null || return 1
+    if [ -r "/proc/$PID/cmdline" ]; then
+        tr '\0' ' ' < "/proc/$PID/cmdline" 2>/dev/null | grep -q "mediabridge" || return 1
+    fi
+    return 0
+}
+
+cleanup_natmap() {
+    if command -v pgrep >/dev/null 2>&1; then
+        for p in $(pgrep -f "$NATMAP" 2>/dev/null); do
+            kill -TERM "$p" 2>/dev/null || true
+        done
+    fi
+}
+
+stop_process() {
+    cleanup_natmap
+    [ -f "$VAR/app.pid" ] || return 0
+    PID=$(cat "$VAR/app.pid" 2>/dev/null)
+    if [ -n "$PID" ] && kill -0 "$PID" 2>/dev/null; then
+        kill -TERM "$PID" 2>/dev/null || true
+        i=0
+        while [ "$i" -lt 10 ]; do
+            kill -0 "$PID" 2>/dev/null || break
+            sleep 1
+            i=$((i + 1))
+        done
+        kill -0 "$PID" 2>/dev/null && kill -KILL "$PID" 2>/dev/null || true
+    fi
+    rm -f "$VAR/app.pid"
+    cleanup_natmap
+    log "服务已停止"
+    return 0
+}
+
+start_process() {
+    mkdir -p "$VAR/logs" "$VAR/scripts" "$VAR/state"
+    [ -x "$BIN" ] || chmod +x "$BIN" 2>/dev/null || true
+    [ -x "$NATMAP" ] || chmod +x "$NATMAP" 2>/dev/null || true
+    if [ ! -x "$BIN" ]; then log "主程序不可执行: $BIN"; return 1; fi
+    if [ ! -f "$VAR/config.json" ]; then
+        "$BIN" -init -var "$VAR" -appdest "$DEST" || { log "配置初始化失败"; return 1; }
+    fi
+    if status; then log "服务已在运行"; return 0; fi
+    rm -f "$VAR/app.pid"
+    nohup "$BIN" -var "$VAR" -appdest "$DEST" >> "$VAR/logs/stdout.log" 2>&1 &
+    echo $! > "$VAR/app.pid"
+    i=0
+    while [ "$i" -lt 12 ]; do
+        status && { log "服务已启动 (PID $(cat "$VAR/app.pid"))"; return 0; }
+        sleep 1
+        i=$((i + 1))
+    done
+    log "启动失败，请查看 $VAR/logs/stdout.log"
+    return 1
+}
+
+case "$1" in
+    start)   start_process && exit 0; exit 1 ;;
+    stop)    stop_process  && exit 0; exit 1 ;;
+    status)  status && exit 0; exit 3 ;;
+    *)       exit 1 ;;
+esac

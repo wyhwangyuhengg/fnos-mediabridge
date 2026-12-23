@@ -1,0 +1,15 @@
+#!/bin/sh
+# MediaBridge :: 升级后，确保目录与可执行权限，配置保持原样
+VAR="${TRIM_PKGVAR}"
+DEST="${TRIM_APPDEST}"
+BIN="$DEST/bin/mediabridge"
+mkdir -p "$VAR/logs" "$VAR/scripts" "$VAR/state"
+[ -x "$BIN" ] || chmod +x "$BIN" 2>/dev/null || true
+[ -x "$DEST/bin/natmap" ] || chmod +x "$DEST/bin/natmap" 2>/dev/null || true
+if [ ! -f "$VAR/config.json" ] && [ -f "$VAR/config.json.bak" ]; then
+    cp -f "$VAR/config.json.bak" "$VAR/config.json"
+    echo "[MediaBridge] 已从备份恢复配置"
+fi
+"$BIN" -init -var "$VAR" -appdest "$DEST" || true
+echo "[MediaBridge] 升级完成，配置与脚本均保留于 $VAR"
+exit 0

@@ -1,0 +1,21 @@
+[
+  {
+    "stepTitle": "欢迎与媒体目录",
+    "items": [
+      { "type": "tips", "helpText": "📌 将指定目录的媒体文件通过 WebDAV 暴露，并通过 STUN 隧道获取公网映射地址。\n✅ 安装完成后「公网直连」默认已开启，打开应用图标即可在「概览」页看到公网访问地址，也可一键关闭；无需额外配置。\n⚠️ 打洞需要 NAT1（全锥型）网络与公网 IPv4；双层 NAT 会自动向上级网关申请端口映射。" },
+      { "type": "text", "field": "media_dir", "label": "媒体目录", "initValue": "/vol1/1000/Media", "placeholder": "/vol1/1000/Media", "rules": [ { "required": true, "message": "目录不能为空" } ] },
+      { "type": "text", "field": "webdav_user", "label": "WebDAV 用户名（可选）", "initValue": "", "placeholder": "留空为匿名" },
+      { "type": "password", "field": "webdav_pass", "label": "WebDAV 密码（可选）", "initValue": "", "placeholder": "留空为匿名" }
+    ]
+  },
+  {
+    "stepTitle": "访问端口与安全",
+    "items": [
+      { "type": "tips", "helpText": "一般保持默认即可。管理界面端口与 WebDAV 端口不能相同；管理界面可设置 Basic 认证（留空则不限）。管理界面端口变更后需在应用中心重启应用。" },
+      { "type": "text", "field": "port", "label": "管理界面端口", "initValue": "16601", "placeholder": "16601", "rules": [ { "required": true, "message": "端口不能为空" }, { "pattern": "^[1-9][0-9]{3,4}$", "message": "请填 1000-65535 的端口" } ] },
+      { "type": "text", "field": "webdav_port", "label": "WebDAV 服务端口", "initValue": "16602", "placeholder": "16602", "rules": [ { "required": true, "message": "端口不能为空" }, { "pattern": "^[1-9][0-9]{3,4}$", "message": "请填 1000-65535 的端口" } ] },
+      { "type": "text", "field": "manage_user", "label": "管理界面用户名（可选）", "initValue": "", "placeholder": "留空不启用认证" },
+      { "type": "password", "field": "manage_pass", "label": "管理界面密码（可选）", "initValue": "", "placeholder": "留空不启用认证" }
+    ]
+  }
+]

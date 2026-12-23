@@ -1,0 +1,16 @@
+#!/bin/sh
+# MediaBridge :: 卸载后，按向导选择决定是否删除数据
+VAR="${TRIM_PKGVAR}"
+DATA="${wizard_delete_data:-false}"
+case "$DATA" in
+    "true")
+        if [ -n "$VAR" ] && [ -d "$VAR" ]; then
+            rm -rf "$VAR"
+            echo "[MediaBridge] 已删除数据目录 $VAR"
+        fi
+        ;;
+    "false"|*)
+        echo "[MediaBridge] 保留数据文件: $VAR"
+        ;;
+esac
+exit 0

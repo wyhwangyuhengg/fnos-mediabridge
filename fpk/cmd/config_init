@@ -1,0 +1,5 @@
+#!/bin/sh
+# MediaBridge :: 应用设置保存前
+VAR="${TRIM_PKGVAR}"
+[ -d "$VAR" ] || mkdir -p "$VAR"
+exit 0

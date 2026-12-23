@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MediaBridge · 媒体直连</title>
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<header>
+  <div class="brand">
+    <div class="logo"><span></span><span></span><span></span></div>
+    <div><h1>MediaBridge</h1><p>WebDAV 媒体暴露 · STUN 隧道直连 · STRM 增量生成</p></div>
+  </div>
+  <div class="header-right">
+    <span class="badge" id="badge">连接中…</span>
+    <span class="ver" id="ver"></span>
+    <button class="btn ghost" id="mode-btn" onclick="toggleMode()">高级模式</button>
+    <button class="btn ghost" onclick="refresh()">刷新</button>
+  </div>
+</header>
+<div class="layout">
+  <nav id="nav">
+    <div class="nav-group">状态总览</div>
+    <a data-tab="overview" class="active">概览</a>
+    <a data-tab="logs">运行日志</a>
+    <div class="nav-group">功能配置</div>
+    <a data-tab="webdav">WebDAV 设置</a>
+    <a data-tab="tunnels">STUN 隧道</a>
+    <a data-tab="portmap">端口映射</a>
+    <a data-tab="strm">STRM 生成</a>
+    <a data-tab="scripts">触发脚本</a>
+    <div class="nav-group">其他</div>
+    <a data-tab="help">帮助与示例</a>
+  </nav>
+  <main>
+    <div class="toast" id="toast"></div>
+
+    <section id="tab-overview" class="tab active">
+      <h2>概览</h2>
+      <div class="card quick">
+        <h3>公网直连 <span id="quick-pill" class="pill">—</span>
+          <span class="sp"></span>
+          <button class="btn primary" id="quick-btn" onclick="quickToggle()">一键开启公网直连</button>
+          <button class="btn ghost" onclick="switchTab('portmap')">详细设置</button>
+        </h3>
+        <div class="quick-url">
+          <span class="quick-label">公网访问地址</span>
+          <code id="quick-url">获取中…</code>
+          <button class="btn small" onclick="copyQuick()">复制</button>
+        </div>
+        <p class="hint" id="quick-reason">正在读取状态…</p>
+        <div class="quick-meta" id="quick-meta"></div>
+      </div>
+      <div class="grid2">
+        <div class="card">
+          <h3>WebDAV 服务 <span id="dav-status" class="pill">—</span></h3>
+          <table class="kv" id="dav-kv"></table>
+        </div>
+        <div class="card">
+          <h3>公网直连状态</h3>
+          <div id="tunnel-overview"></div>
+        </div>
+      </div>
+      <div class="card">
+        <h3>STRM 生成 <span id="strm-pill" class="pill">—</span>
+          <button class="btn ghost small" onclick="switchTab('strm')">前往配置</button></h3>
+        <table class="kv" id="strm-overview-kv"></table>
+      </div>
+      <div class="card">
+        <h3>最近事件 <button class="btn ghost small" onclick="switchTab('logs')">查看全部</button></h3>
+        <pre class="logs short" id="recent-logs"></pre>
+      </div>
+    </section>
+
+    <section id="tab-webdav" class="tab">
+      <h2>WebDAV 设置</h2>
+      <p class="hint">把指定目录以只读 WebDAV 暴露出来。修改后自动热重载，无需重启应用。</p>
+      <div class="card form" id="dav-form"></div>
+      <div class="actions"><button class="btn primary" onclick="saveDav()">保存并重载</button></div>
+      <div class="card adv">
+        <h3>HTTPS 证书</h3>
+        <p class="hint">双端口模式：HTTP 端口始终保留，另开一个 HTTPS 端口。证书可选「自动生成自签证书」或填飞牛上的证书/密钥 PEM 绝对路径（如 Let's Encrypt 的 fullchain.pem / privkey.pem）。自签证书仅适合测试或已导入信任的场景。</p>
+        <table class="kv" id="tls-kv"></table>
+        <div class="actions"><button class="btn" onclick="viewSelfSigned()">查看自签证书</button></div>
+        <pre class="logs" id="tls-output"></pre>
+      </div>
+    </section>
+
+    <section id="tab-tunnels" class="tab">
+      <h2>STUN 隧道</h2>
+      <p class="hint">基于 natmap 建立 NAT 公网端口映射（需 NAT1/全锥型网络），映射变化时会执行该隧道的触发脚本。</p>
+      <div id="tunnel-list"></div>
+      <div class="actions"><button class="btn" onclick="newTunnel()">+ 新增隧道</button></div>
+      <div class="card form hidden" id="tunnel-editor">
+        <h3 id="editor-title">编辑隧道</h3>
+        <div id="tunnel-fields"></div>
+        <div class="actions">
+          <button class="btn primary" onclick="saveTunnel()">保存隧道</button>
+          <button class="btn ghost" onclick="closeEditor()">取消</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-portmap" class="tab">
+      <h2>端口映射</h2>
+      <p class="hint simple-only">默认已开启，一般无需改动。若公网地址不通，可切到「高级模式」查看网关实际规则与隧道明细。</p>
+      <p class="hint adv">双层 NAT / 光猫路由场景下，仅靠 natmap 打洞无法把公网端口引进本机。此页通过 NAT-PMP / PCP 向上级网关申请一条固定映射：网关外部端口 → 本机「打洞端口」，让 STUN 穿透链路全程端口固定。</p>
+      <div class="card">
+        <h3>映射状态 <span id="portmap-pill" class="pill">—</span></h3>
+        <table class="kv" id="portmap-kv"></table>
+        <div class="actions">
+          <button class="btn" onclick="renewPortmap()">立即续租 / 重申请</button>
+          <button class="btn ghost" onclick="refreshPortmap()">刷新状态</button>
+        </div>
+        <pre class="logs" id="portmap-output"></pre>
+      </div>
+      <div class="card adv">
+        <h3>网关实际规则（回查）<span id="portmap-gw-pill" class="pill">—</span></h3>
+        <p class="hint">NAT-PMP / PCP 的返回值可能与网关真实规则不一致（例如外部端口已被 qBittorrent、Lucky 等占用）。此表通过 UPnP IGD 回查网关上<b>真正生效</b>的规则，并标出本应用随机申请到的中间层端口。</p>
+        <div class="actions"><button class="btn" onclick="refreshGatewayRules()">重新回查网关</button></div>
+        <div id="portmap-gateway"></div>
+      </div>
+      <div class="card adv"><h3>各隧道映射明细</h3><div id="portmap-items"></div></div>
+      <div class="card form" id="portmap-form"></div>
+      <div class="actions"><button class="btn primary" onclick="savePortmap()">保存并重载</button></div>
+      <div class="card help adv">
+        <h3>如何配置</h3>
+        <ol>
+          <li>在「STUN 隧道」编辑对应隧道，给「独立打洞端口」填一个未被占用的端口（如 <code>39033</code>），并勾选「向上级网关申请端口映射」。</li>
+          <li>网关地址留空会自动读取默认网关；建议外部端口填 <code>0</code> 由网关随机分配（推荐），也可填固定值。</li>
+          <li>应用会通过 UPnP IGD 回查网关真实规则，展示<b>随机分配到的外部端口</b>；若该端口已被 qBittorrent、Lucky 等占用，会自动改用空闲端口重新申请。</li>
+          <li>保存后应用先申请 NAT-PMP/PCP 映射，再用打洞端口启动 natmap，并把流量转发到功能1的 WebDAV 端口。</li>
+          <li>映射有租期，应用会在到期前自动续租；网关重启导致映射丢失时也会自动重建。</li>
+        </ol>
+      </div>
+    </section>
+
+    <section id="tab-strm" class="tab">
+      <h2>STRM 生成</h2>
+      <p class="hint">只扫描功能1暴露的媒体目录（不涉及任何网盘），按原目录结构生成 <code>.strm</code> 文件；
+        端口可选「随 STUN 映射变化」（映射变化自动重写全部 .strm）或「固定端口」（配合端口映射/固定转发）。</p>
+      <div class="card">
+        <h3>运行状态 <span id="strm-state-pill" class="pill">—</span></h3>
+        <table class="kv" id="strm-status-kv"></table>
+        <div class="actions">
+          <button class="btn" onclick="scanStrm(false)">立即增量扫描</button>
+          <button class="btn" onclick="rebuildStrm()">强制重建</button>
+          <button class="btn ghost" onclick="previewStrm()">预览访问地址</button>
+        </div>
+        <pre class="logs" id="strm-output"></pre>
+      </div>
+      <div class="card form" id="strm-form"></div>
+      <div class="actions"><button class="btn primary" onclick="saveStrm()">保存并重载</button></div>
+      <div class="card help adv">
+        <h3>使用说明</h3>
+        <ul>
+          <li>输出目录建议放在媒体库可读取的位置（如 <code>/vol1/1000/Strm</code>），生成的目录结构与媒体目录一致，<code>xxx.mkv</code> → <code>xxx.strm</code>。</li>
+          <li>主机可选「STUN 穿透的外部 IP」或「固定域名」（配合 DDNS/AAAA 记录）；端口来源可选「随 STUN 映射变化」或「固定端口」。</li>
+          <li>双层 NAT 场景配合「端口映射」页固定映射后，可把端口来源设为「固定端口」，.strm 端口便不再随 STUN 变化。</li>
+          <li>协议自由选择 <code>http</code> / <code>https</code>；若使用 https，请确保外部有证书反代，否则播放器无法访问。</li>
+          <li>WebDAV 设置了 Basic 认证时，可勾选「嵌入凭据」，播放器才能直接串流（URL 会包含用户名密码，请注意目录权限）。</li>
+          <li>若使用原生 HTTPS（WebDAV 设置里启用双端口），必须把「STUN 隧道 → 转发目标端口」选为<b>「功能1 的 WebDAV HTTPS 端口」</b>，否则 https 的 strm 会打到明文 HTTP 端口导致 TLS 握手失败。设置了「独立打洞端口」时应用会自动开启转发到所选目标。</li>
+          <li>目录检测按设定间隔轮询，新增媒体文件会增量生成 .strm，删除媒体文件会删除对应 .strm；只有内容变化才重写，避免媒体库反复重扫。</li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="tab-scripts" class="tab">
+      <h2>触发脚本</h2>
+      <p class="hint">natmap 建立/更新公网映射时调用，参数为 <code>$1..$6</code>，另有 <code>MEDIABRIDGE_*</code> 环境变量。脚本以应用身份（root）执行。</p>
+      <div class="card">
+        <label>选择隧道
+          <select id="script-tunnel" onchange="loadScript()"></select>
+        </label>
+        <label>脚本内容
+          <textarea id="script-body" spellcheck="false" rows="20"></textarea>
+        </label>
+        <div class="actions">
+          <button class="btn primary" onclick="saveScript()">保存脚本</button>
+          <button class="btn" onclick="testScript()">测试运行</button>
+          <button class="btn ghost" onclick="resetScript()">恢复示例脚本</button>
+        </div>
+        <pre class="logs" id="script-output"></pre>
+      </div>
+      <div class="card adv">
+        <h3>回调参数说明</h3>
+        <table class="kv"><thead><tr><th>位置</th><th>含义</th><th>示例</th></tr></thead><tbody>
+          <tr><td>$1</td><td>公网地址</td><td>1.2.3.4</td></tr>
+          <tr><td>$2</td><td>公网端口</td><td>34567</td></tr>
+          <tr><td>$3</td><td>IP4P 地址（用于 AAAA 记录分发）</td><td>2001::8713:102:304</td></tr>
+          <tr><td>$4</td><td>本地绑定端口</td><td>16602</td></tr>
+          <tr><td>$5</td><td>协议</td><td>TCP / UDP</td></tr>
+          <tr><td>$6</td><td>内网地址</td><td>192.168.1.10</td></tr>
+        </tbody></table>
+      </div>
+    </section>
+
+    <section id="tab-logs" class="tab">
+      <h2>运行日志</h2>
+      <div class="card">
+        <div class="actions" style="margin-top:0">
+          <select id="log-lines" onchange="loadLogs()"><option>100</option><option selected>200</option><option>500</option><option>1000</option></select>
+          <button class="btn" onclick="loadLogs()">刷新</button>
+          <button class="btn ghost" onclick="clearLogs()">清空</button>
+        </div>
+        <pre class="logs" id="full-logs"></pre>
+      </div>
+    </section>
+
+    <section id="tab-help" class="tab">
+      <h2>帮助与示例</h2>
+      <div class="card help">
+        <h3>项目与反馈</h3>
+        <p>开源主页：<a href="https://github.com/wyhwangyuhengg/fnos-mediabridge" target="_blank" rel="noopener">github.com/wyhwangyuhengg/fnos-mediabridge</a>　·　<a href="https://github.com/wyhwangyuhengg/fnos-mediabridge/releases" target="_blank" rel="noopener">下载最新版本</a>　·　<a href="https://github.com/wyhwangyuhengg/fnos-mediabridge/issues" target="_blank" rel="noopener">提交问题</a></p>
+        <h3>工作原理</h3>
+        <ol>
+          <li>WebDAV 服务监听内网端口（默认 <code>16602</code>），以只读方式暴露指定媒体目录，可设 Basic 认证。</li>
+          <li>natmap 用绑定端口（1.3.0 起可设「独立打洞端口」）向 STUN 服务器发起连接，获取 ISP NAT 上的公网 IP:端口，并保持 TCP/UDP 保活。</li>
+          <li>映射建立或变化时，natmap 调用本应用生成的回调脚本；脚本上报映射信息并执行你编写的自定义脚本。</li>
+          <li>自定义脚本可更新 DDNS/AAAA 记录、推送微信通知、配置防火墙 DNAT 等，从而拼出外部可访问的地址。</li>
+          <li>「内置端口转发」可在转发目标里直接选「WebDAV 服务端口」：natmap 监听绑定端口并把流量转到功能1的 WebDAV 端口（也可选公网端口或自定义端口）。使用独立打洞端口时会自动开启转发。</li>
+          <li>双层 NAT 时还需要「端口映射」：应用通过 NAT-PMP/PCP 向上级网关申请固定映射（网关外部端口 → 本机打洞端口），使穿透链路端口固定，公网入站流量才能真正到达 natmap；租期到期前会自动续租。</li>
+          <li>STRM 生成以功能1的媒体目录为唯一来源，按原结构输出 .strm；主机可选 STUN 外部 IP 或固定域名，端口可选<b>随 STUN 映射变化自动重写</b>或固定端口，协议可选 http/https，目录有增量媒体文件时自动生成/删除对应 .strm。</li>
+          <li>WebDAV 可选原生 HTTPS（HTTP + HTTPS 双端口）：证书支持自动生成自签证书或填自定义 PEM；配合转发目标「HTTPS 端口」与 STRM 的 https 协议即可端到端加密串流。</li>
+        </ol>
+        <h3>前提条件</h3>
+        <ul>
+          <li>运营商 NAT 需为 <b>NAT1（全锥型）</b>，且为公网 IPv4（非 100.64/10 段内网地址无法打洞）。</li>
+          <li>TCP 模式需填 HTTP 保活服务器（如 <code>qq.com</code>）；STUN 服务器可用 <code>turn.cloudflare.com</code>、<code>stun.qq.com</code>。</li>
+          <li>需在路由器/飞牛防火墙放行绑定端口；应用以 root 运行，用于端口复用与脚本执行。</li>
+          <li>绑定端口通常填 WebDAV 端口，natmap 会与服务共用端口（Linux 5.6+ 端口复用）。双层 NAT 建议改用「独立打洞端口」+「端口映射」，网关需开启 NAT-PMP 或 PCP（如 iStoreOS 的 MiniUPnPd）。</li>
+        </ul>
+        <h3>飞牛目录</h3>
+        <p>媒体根目录一般为 <code>/vol1/1000/…</code> 下的实际文件夹；数据、配置、脚本、日志全部保存在应用的 <code>TRIM_PKGVAR</code> 目录，升级不丢失。</p>
+        <h3>示例：推送到企业微信机器人</h3>
+        <pre class="logs">#!/bin/sh
+PUBLIC_ADDR="$1"; PUBLIC_PORT="$2"
+curl -sS -X POST "https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=YOUR_KEY" \
+  -H 'Content-Type: application/json' \
+  -d "{\"msgtype\":\"text\",\"text\":{\"content\":\"WebDAV 地址: ${MEDIABRIDGE_WEBDAV_URL}\"}}"</pre>
+        <h3>示例：写入文件 / 更新 DDNS</h3>
+        <pre class="logs">#!/bin/sh
+echo "$MEDIABRIDGE_WEBDAV_URL" > "$MEDIABRIDGE_VAR/state/public-url.txt"
+# IP4P 可用于 AAAA 记录：2001::{port}:{ipv4-hi16}:{ipv4-lo16}
+echo "$3" > "$MEDIABRIDGE_VAR/state/ip4p.txt"</pre>
+      </div>
+    </section>
+  </main>
+</div>
+<script src="./app.js"></script>
+</body>
+</html>

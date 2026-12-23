@@ -1,0 +1,14 @@
+#!/bin/sh
+# MediaBridge :: 应用设置保存后，把向导字段写入配置并尝试热重载
+VAR="${TRIM_PKGVAR}"
+DEST="${TRIM_APPDEST}"
+BIN="$DEST/bin/mediabridge"
+"$BIN" -init -var "$VAR" -appdest "$DEST" || true
+"$BIN" -apply-wizard -var "$VAR" -appdest "$DEST" || exit 1
+PORT=$(grep -m1 '"manage_port"' "$VAR/config.json" 2>/dev/null | tr -dc '0-9')
+if [ -n "$PORT" ] && command -v curl >/dev/null 2>&1; then
+    curl -sS --max-time 2 -X POST "http://127.0.0.1:$PORT/api/reload" >/dev/null 2>&1 || \
+        echo "[MediaBridge] 管理端口可能已变更，请在应用中心重启应用后生效"
+fi
+echo "[MediaBridge] 向导配置已应用"
+exit 0

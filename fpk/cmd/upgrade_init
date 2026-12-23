@@ -1,0 +1,8 @@
+#!/bin/sh
+# MediaBridge :: 升级前，备份配置（TRIM_PKGVAR 升级会保留，双保险）
+VAR="${TRIM_PKGVAR}"
+if [ -f "$VAR/config.json" ]; then
+    cp -f "$VAR/config.json" "$VAR/config.json.bak" 2>/dev/null || true
+    echo "[MediaBridge] 配置已备份为 config.json.bak"
+fi
+exit 0

@@ -1,0 +1,54 @@
+name: Build and release fpk
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/release.yml'
+      - 'build.sh'
+      - 'src/**'
+      - 'fpk/**'
+      - 'RELEASE_NOTES.md'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-fpk
+  cancel-in-progress: false
+
+jobs:
+  build-release:
+    runs-on: ubuntu-latest
+    env:
+      GOPROXY: https://proxy.golang.org,direct
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: 'stable'
+          cache: false
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+
+      - name: Build fpk
+        shell: bash
+        run: |
+          chmod +x build.sh
+          ./build.sh
+
+      - name: Publish release v1.4.0
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.4.0
+          name: MediaBridge 媒体直连 v1.4.0
+          body_path: RELEASE_NOTES.md
+          files: mediabridge_1.4.0_x86.fpk
+          draft: false
+          prerelease: false
+          make_latest: true
+          fail_on_unmatched_files: true

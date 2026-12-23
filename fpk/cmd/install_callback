@@ -1,0 +1,12 @@
+#!/bin/sh
+# MediaBridge :: 安装后，按向导字段生成初始配置
+VAR="${TRIM_PKGVAR}"
+DEST="${TRIM_APPDEST}"
+BIN="$DEST/bin/mediabridge"
+mkdir -p "$VAR/logs" "$VAR/scripts" "$VAR/state"
+[ -x "$BIN" ] || chmod +x "$BIN" 2>/dev/null || true
+[ -x "$DEST/bin/natmap" ] || chmod +x "$DEST/bin/natmap" 2>/dev/null || true
+"$BIN" -init -var "$VAR" -appdest "$DEST" || exit 1
+"$BIN" -apply-wizard -var "$VAR" -appdest "$DEST" || exit 1
+echo "[MediaBridge] 初始配置已写入 $VAR/config.json"
+exit 0

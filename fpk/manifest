@@ -1,0 +1,17 @@
+appname               = mediabridge
+version               = 1.4.0
+desc                  = `<p><b>MediaBridge 媒体直连</b>：把指定目录的媒体文件以只读 WebDAV 暴露，通过 STUN 隧道获取公网映射地址，并把本地媒体增量生成为 .strm 供媒体库串流。</p><p>功能一：媒体目录 WebDAV 服务，支持只读、Basic 认证、浏览器目录索引，并可选原生 HTTPS（HTTP+HTTPS 双端口，自定义证书或自动生成自签证书）。<br>功能二：仿 Lucky 的 STUN 隧道（基于 natmap），支持 TCP/UDP、保活间隔、绑定端口范围、内置端口转发（转发目标可直接选功能1的 WebDAV 端口）、多隧道并行与自定义触发脚本；1.3.0 新增独立打洞端口与 NAT-PMP/PCP 端口映射层，1.3.1 起还能回查网关真实规则、展示随机分配到的中间层端口并自动避开被占用端口。<br>功能三：以功能1的媒体文件为唯一来源生成 .strm，主机可选 STUN 外部 IP 或固定域名，端口可选随 STUN 映射变化自动重写或固定端口，协议可选 http/https。<br>功能四：定时检测媒体目录，有媒体文件增量时自动生成/删除对应 .strm（无网盘依赖）。<br>1.4.0 起安装即默认开启公网直连（自动探测网关、自动挑选不与被占用/打洞端口冲突的外部端口），概览页直接展示公网访问地址并支持一键开关，配置界面提供简易/高级模式。<br>内置 Web 管理界面，可随时改配置、查看公网映射状态与日志。</p><p>注意：需 NAT1（全锥型）网络与公网 IPv4，应用以 root 运行以便端口复用；正式上架请使用官方 fnpack build 重新打包。</p>`
+maintainer            = WangYuHeng
+maintainer_url        = https://github.com/wyhwangyuhengg/fnos-mediabridge
+distributor           = WangYuHeng
+distributor_url       = https://github.com/wyhwangyuhengg/fnos-mediabridge
+os_min_version        = 1.1.8
+display_name          = MediaBridge 媒体直连
+desktop_uidir         = ui
+desktop_applaunchname = mediabridge.main
+service_port          = 16601
+ctl_stop              = true
+checkport             = false
+changelog             = 1.4.0：面向小白用户的配置简化。全新安装默认开启端口映射与 STUN 隧道（自动模式、网关自动探测），概览页新增「公网直连」卡片，直接展示可访问的公网地址并支持一键开启/关闭；新增简易/高级模式，简易模式只保留必要字段，证书、网关规则回查、隧道明细等专家项收进高级模式；自动选择网关外部端口时确保不与打洞端口相同（避免双层 NAT 下 SNAT 不稳定）；安装向导精简为 2 步；新增 /api/quick 一键接口。1.3.3：修正 NAT-PMP opcode 写反的问题（RFC 6886 规定 1=UDP、2=TCP），此前 TCP 隧道实际只申请到 UDP 规则却回报成功，导致必须切 PCP 才能通；并校验响应 opcode，避免再被异协议的成功响应欺骗。现在 NAT-PMP 与 auto 模式均可正常打通双层 NAT。1.3.2：修复显式指定网关外部端口在续租时被旧端口覆盖；auto 模式下 NAT-PMP 分配到被占用端口时自动改用 PCP 重申请（默认配置即可打通双层 NAT）。1.3.1：端口映射页新增「网关实际规则」回查（UPnP IGD 枚举），展示网关随机分配到的中间层端口；NAT-PMP/PCP 申请后校验规则是否真正生效，端口被其它程序占用时自动改用空闲端口重申请；修复自动分配模式下租约抖动。1.3.0：新增 NAT-PMP/PCP 端口映射层与独立打洞端口；STRM 支持固定端口模式；管理界面改为左侧菜单真分页；修复触发脚本测试会覆盖新脚本的问题
+source                = thirdparty
+platform              = x86

@@ -1,0 +1,21 @@
+# Build artifacts
+*.fpk
+.stage/
+fpk/app/bin/
+fpk/app/ui/images/
+fpk/app/ui/app.js
+fpk/app/ui/index.html
+fpk/app/ui/style.css
+fpk/ICON.PNG
+fpk/ICON_256.PNG
+
+# Local toolchain / test scratch space
+.toolchain/
+.test*/
+.certtmp/
+.workbuddy/
+src/mediabridge
+
+# Editor / OS
+.DS_Store
+Thumbs.db

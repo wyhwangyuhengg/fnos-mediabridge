@@ -1,0 +1,26 @@
+{
+  ".url": {
+    "mediabridge.main": {
+      "title": "MediaBridge 媒体直连",
+      "icon": "images/icon_{0}.png",
+      "type": "iframe",
+      "protocol": "",
+      "gatewayPrefix": "/app/mediabridge",
+      "gatewaySocket": "app.sock",
+      "url": "/app/mediabridge/",
+      "allUsers": false,
+      "control": { "accessPerm": "readonly" }
+    },
+    "mediabridge.port": {
+      "title": "MediaBridge（独立端口）",
+      "icon": "images/icon_{0}.png",
+      "type": "url",
+      "protocol": "http",
+      "port": "${wizard_port}",
+      "url": "/",
+      "allUsers": false,
+      "noDisplay": true,
+      "control": { "accessPerm": "readonly" }
+    }
+  }
+}

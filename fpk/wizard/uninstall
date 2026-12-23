@@ -1,0 +1,9 @@
+[
+  {
+    "stepTitle": "卸载选项",
+    "items": [
+      { "type": "tips", "helpText": "⚠️ 选择 true 将删除应用数据目录（配置、触发脚本、状态与日志），此操作不可恢复。" },
+      { "type": "text", "field": "wizard_delete_data", "label": "是否删除数据（true / false）", "initValue": "false", "placeholder": "false", "rules": [ { "pattern": "^(true|false)$", "message": "只能填 true 或 false" } ] }
+    ]
+  }
+]
