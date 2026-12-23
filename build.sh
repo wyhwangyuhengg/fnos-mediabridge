@@ -17,13 +17,15 @@ case "$(uname -s)" in
 esac
 
 echo "==> 1/6 准备 Go 工具链"
+# The toolchain dir must exist even when Go comes from PATH (GitHub Actions
+# setup-go), otherwise the natmap download below fails with curl (23).
+mkdir -p "$TOOL"
 GO_BIN=""
 if [ -x "$TOOL/go/bin/go" ]; then
   GO_BIN="$TOOL/go/bin/go"
 elif command -v go >/dev/null 2>&1; then
   GO_BIN="$(command -v go)"
 else
-  mkdir -p "$TOOL"
   echo "    下载 Go $GO_VER ..."
   curl -sS -L $CURL_EXTRA -o "$TOOL/go.zip" "https://dl.google.com/go/go${GO_VER}.windows-amd64.zip"
   ( cd "$TOOL" && python -c "import zipfile;zipfile.ZipFile('go.zip').extractall('.')" )
